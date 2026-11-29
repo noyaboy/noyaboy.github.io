@@ -431,7 +431,7 @@ h1, h2, h3, .page-title, .band-title, .motto, .hero-line { text-wrap: balance; }
   width: min(360px, 100%);
 }
 .footer-map {
-  width: min(420px, 100%);
+  width: min(300px, 100%);
   margin-top: 46px;
 }
 .footer-map iframe {
@@ -443,7 +443,7 @@ h1, h2, h3, .page-title, .band-title, .motto, .hero-line { text-wrap: balance; }
   background: #1b3a63;
 }
 @media (max-width: 860px) {
-  .footer-map { margin-top: 0; width: min(360px, 100%); }
+  .footer-map { margin-top: 0; width: min(300px, 100%); }
 }
 .contact h2 {
   margin: 0 0 22px;
