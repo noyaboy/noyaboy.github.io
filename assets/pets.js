@@ -1,7 +1,9 @@
 /* Site pets: a Bichon Frise and an orange tabby (modeled on the owner's real
    pets). They live on a lawn at the very bottom of the document — anchored to
    the page, not the viewport, so they never cover text while a visitor reads.
-   They walk, stand, sit and lie down; click one for a heart. The cat crouches
+   Each page opens with them indoors in a kennel at the lawn's left end that
+   shudders now and then; clicking it lets them out (and later calls them
+   home). They walk, stand, sit and lie down; click one for a heart. The cat crouches
    before it darts at the cursor, tails overshoot and settle when they stop,
    everything alive breathes and blinks. Self-contained. They move even
    under prefers-reduced-motion (owner ruling, 2026-11-19). */
@@ -94,6 +96,21 @@
     '.pet-heart{position:fixed;z-index:60;font-size:15px;color:#e2607a;pointer-events:none;transform:translate(-50%,0);animation:pet-heart 1.1s ease-out forwards;}',
     '@keyframes pet-heart{0%{opacity:0;transform:translate(-50%,4px) scale(.7) rotate(0deg);}20%{opacity:1;}55%{transform:translate(calc(-50% + var(--sw,7px)),-22px) scale(1) rotate(7deg);}100%{opacity:0;transform:translate(calc(-50% - var(--sw,7px)/2),-46px) scale(1.15) rotate(-5deg);}}',
     '.pet .ground{fill:rgba(60,50,30,.10);}',
+    /* Kennel: every page opens with the pets indoors. It shudders now and
+       then (someone is restless in there); a click lets them all out, a second
+       click calls them home. */
+    '.pet.pet-in{display:none;}',
+    '.pet.pet-pop{animation:pet-pop .3s ease-out 1;}',
+    '@keyframes pet-pop{from{opacity:0;}to{opacity:1;}}',
+    '.pet-kennel{position:absolute;bottom:0;left:8px;width:124px;cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent;}',
+    '.pet-kennel svg{display:block;width:100%;height:auto;overflow:visible;}',
+    '.pet-kennel .house{transform-box:fill-box;transform-origin:50% 100%;transition:transform .2s ease;}',
+    '.pet-kennel:hover .house{transform:translateY(-2px);}',
+    '.pet-kennel.wobble .house{animation:kennel-wobble .7s ease-in-out 1;}',
+    '@keyframes kennel-wobble{0%,100%{transform:none;}15%{transform:rotate(-4deg) scaleY(.98);}35%{transform:rotate(3.5deg);}55%{transform:rotate(-2.5deg) scaleY(.99);}75%{transform:rotate(1.5deg);}}',
+    '.pet-kennel .eyes{transition:opacity .3s ease;}',
+    '.pet-kennel.empty .eyes{opacity:0;}',
+    '.pet-kennel .eye-lids{transform-box:fill-box;transform-origin:50% 0%;transform:scaleY(0);animation:pet-blink 4.3s linear infinite;}',
     '@media print{.pet-layer,.pet,.pet-heart{display:none !important;}}'
   ].join('\n');
 
@@ -581,28 +598,67 @@
     '<div class="pet pet-bear" data-state="sit" style="width:106px" title="snuffle">' + BEAR + '<div class="zzz">z z</div></div>' +
     '<div class="pet pet-cinna" data-state="walk" style="width:92px" title="poff">' + CINNA + '<div class="zzz">z z</div></div>' +
     '<div class="pet pet-nori" data-state="sit" style="width:88px" title="yip">' + NORI + '<div class="zzz">z z</div></div>';
+  var KENNEL =
+  '<svg viewBox="0 0 132 104" xmlns="http://www.w3.org/2000/svg">' +
+    '<ellipse class="ground" cx="62" cy="100" rx="58" ry="4"/>' +
+    '<g class="house">' +
+      '<path d="M16,50 L60,18 L104,50 L104,100 L16,100 Z" fill="#d49a5c" stroke="#8a5a2b" stroke-width="1.5" stroke-linejoin="round"/>' +
+      '<path d="M17,62 H103 M17,75 H103 M17,88 H103" stroke="#b97f45" stroke-width="1.2"/>' +
+      '<path d="M2,55 L60,8 L118,55 L110,60 L60,21 L10,60 Z" fill="#c0503f" stroke="#7d2e24" stroke-width="1.5" stroke-linejoin="round"/>' +
+      '<path d="M42,100 L42,72 A18,18 0 0 1 78,72 L78,100 Z" fill="#3b2a1f"/>' +
+      '<g class="eyes"><circle cx="53" cy="80" r="2.6" fill="#fff4cf"/><circle cx="67" cy="80" r="2.6" fill="#fff4cf"/>' +
+        '<g class="eye-lids"><rect x="50" y="77" width="6" height="6" fill="#3b2a1f"/><rect x="64" y="77" width="6" height="6" fill="#3b2a1f"/></g></g>' +
+      '<g transform="translate(60,39)"><circle r="7.5" fill="#f3e2c3" stroke="#8a5a2b" stroke-width="1"/>' +
+        '<g fill="#8a5a2b"><ellipse cx="0" cy="2" rx="2.8" ry="2.3"/><circle cx="-3.2" cy="-2" r="1.2"/><circle cx="0" cy="-3.4" r="1.2"/><circle cx="3.2" cy="-2" r="1.2"/></g></g>' +
+    '</g>' +
+    '<path d="M110,92 H130 L127,100 H113 Z" fill="#5b8fc9" stroke="#36618f" stroke-width="1.2" stroke-linejoin="round"/>' +
+    '<ellipse cx="120" cy="92" rx="10" ry="2.2" fill="#a8743f"/>' +
+  '</svg>';
+  var zhPage = /^zh/.test(document.documentElement.lang || '');
+  var kennel = document.createElement('div');
+  kennel.className = 'pet-kennel';
+  kennel.title = zhPage ? '打開狗窩' : 'Open the kennel';
+  kennel.innerHTML = KENNEL;
+  layer.insertBefore(kennel, layer.firstChild);
   document.body.appendChild(layer);
+  var petEls = layer.querySelectorAll('.pet');
 
   /* Personal tempo: the dog trots eagerly; the chunky cat strolls, but is
      shockingly quick when it decides the cursor matters; the alpaca ambles
      and stands around dreaming; the bear mostly just sits, like the plush
      it is. Rest deadlines are staggered so the four never sync up. */
   var pets = [
-    { el: layer.children[0], x: Math.max(8, innerWidth * 0.12), dir: 1, speed: 44, run: 115, w: 104,
+    { el: petEls[0], x: Math.max(8, innerWidth * 0.12), dir: 1, speed: 44, run: 115, w: 104,
       state: 'walk', until: performance.now() + 4200, chase: null, go: 0, rest: ['stand', 'sit', 'sit', 'lie'] },
-    { el: layer.children[1], x: Math.min(innerWidth - 108, innerWidth * 0.68), dir: -1, speed: 38, run: 150, w: 100,
+    { el: petEls[1], x: Math.min(innerWidth - 108, innerWidth * 0.68), dir: -1, speed: 38, run: 150, w: 100,
       state: 'sit', until: performance.now() + 3200, chase: null, go: 0, rest: ['sit', 'lie', 'lie', 'stand'] },
-    { el: layer.children[2], x: Math.max(8, innerWidth * 0.36), dir: 1, speed: 24, run: 70, w: 84,
+    { el: petEls[2], x: Math.max(8, innerWidth * 0.36), dir: 1, speed: 24, run: 70, w: 84,
       state: 'stand', until: performance.now() + 5600, chase: null, go: 0, rest: ['stand', 'sit', 'stand', 'lie'] },
-    { el: layer.children[3], x: Math.min(innerWidth - 114, innerWidth * 0.88), dir: -1, speed: 17, run: 55, w: 106,
+    { el: petEls[3], x: Math.min(innerWidth - 114, innerWidth * 0.88), dir: -1, speed: 17, run: 55, w: 106,
       state: 'sit', until: performance.now() + 7200, chase: null, go: 0, rest: ['sit', 'sit', 'lie', 'stand'] },
-    { el: layer.children[4], x: Math.max(8, innerWidth * 0.48), dir: 1, speed: 30, run: 85, w: 92, y: 0,
+    { el: petEls[4], x: Math.max(8, innerWidth * 0.48), dir: 1, speed: 30, run: 85, w: 92, y: 0,
       state: 'walk', until: performance.now() + 4800, chase: null, go: 0, rest: ['stand', 'sit', 'stand', 'lie'] },
-    { el: layer.children[5], x: Math.min(innerWidth - 96, innerWidth * 0.78), dir: -1, speed: 40, run: 120, w: 88,
+    { el: petEls[5], x: Math.min(innerWidth - 96, innerWidth * 0.78), dir: -1, speed: 40, run: 120, w: 88,
       state: 'sit', until: performance.now() + 6100, chase: null, go: 0, rest: ['stand', 'sit', 'sit', 'lie'] }
   ];
   var dog = pets[0], cat = pets[1], cinna = pets[4], nori = pets[5];
   pets.forEach(function (p) { p.svg = p.el.querySelector('svg'); });
+
+  /* Indoors by default. Letting them out is remembered for the rest of the
+     visit (sessionStorage, best effort), so the next page does not lock them
+     up again. */
+  var KEY = 'pets-out';
+  function remember(v) { try { sessionStorage.setItem(KEY, v ? '1' : '0'); } catch (e) {} }
+  var startOut = false;
+  try { startOut = sessionStorage.getItem(KEY) === '1'; } catch (e) {}
+  function door() { return kennel.offsetLeft + kennel.offsetWidth * 60 / 132; }
+  pets.forEach(function (p) {
+    p.home = p.x;
+    p.inside = !startOut;
+    p.releaseAt = 0;
+    if (p.inside) { p.el.classList.add('pet-in'); p.until = Infinity; }
+  });
+  if (!startOut) kennel.classList.remove('empty'); else kennel.classList.add('empty');
 
   /* Flip the svg (not the container) so the floating "z z" stays readable.
      y is height above the lawn — only the flyer ever sets it. */
@@ -621,7 +677,7 @@
   function setState(p, state, until) {
     p.state = state;
     p.until = until;
-    p.el.dataset.state = state === 'run' ? 'run' : state;
+    p.el.dataset.state = state === 'exit' ? 'run' : state;
   }
 
   function pick(p, now) {
@@ -641,7 +697,7 @@
         setState(p, 'run', now + 7000);
         return;
       }
-      if (p === dog && Math.random() < 0.3 && Math.abs(cat.x - p.x) > 220) {
+      if (p === dog && !cat.inside && Math.random() < 0.3 && Math.abs(cat.x - p.x) > 220) {
         p.chase = cat;
         p.dir = cat.x > p.x ? 1 : -1;
         p.go = now + 380;
@@ -649,7 +705,7 @@
         return;
       }
       // The poodle puppy pesters the bichon the same way.
-      if (p === nori && Math.random() < 0.3 && Math.abs(dog.x - p.x) > 220) {
+      if (p === nori && !dog.inside && Math.random() < 0.3 && Math.abs(dog.x - p.x) > 220) {
         p.chase = dog;
         p.dir = dog.x > p.x ? 1 : -1;
         p.go = now + 380;
@@ -694,7 +750,10 @@
   var rafId = null;
   var timerId = null;
 
-  function moving(p) { return p.state === 'walk' || p.state === 'run' || p.state === 'fly' || p.y > 0; }
+  function moving(p) {
+    if (p.inside) return p.releaseAt > 0;
+    return p.state === 'exit' || p.state === 'walk' || p.state === 'run' || p.state === 'fly' || p.y > 0;
+  }
 
   function tick(now) {
     rafId = null;
@@ -702,9 +761,40 @@
     last = now;
     for (var i = 0; i < pets.length; i++) {
       var p = pets[i];
+      if (p.inside) {
+        if (!p.releaseAt || now < p.releaseAt) continue;
+        p.inside = false;
+        p.releaseAt = 0;
+        p.x = door() - p.w / 2;
+        p.y = 0;
+        p.dir = p.home >= p.x ? 1 : -1;
+        p.target = p.home;
+        p.goingHome = false;
+        p.el.classList.remove('pet-in');
+        p.el.classList.add('pet-pop');
+        setState(p, 'exit', now + 60000);
+      }
       if (now >= p.until) pick(p, now);
       var max = innerWidth - p.w - 6;
-      if (p.state === 'run') {
+      if (p.state === 'exit') {
+        var egap = Math.max(6, Math.min(p.goingHome ? innerWidth : max, p.target)) - p.x;
+        if (Math.abs(egap) <= 4) {
+          if (p.goingHome) {
+            p.inside = true;
+            p.goingHome = false;
+            p.y = 0;
+            p.el.classList.add('pet-in');
+            p.el.classList.remove('pet-pop');
+            p.until = Infinity;
+            if (pets.every(function (q) { return q.inside; })) { kennel.classList.remove('empty'); nudgeLater(); }
+            continue;
+          }
+          setState(p, 'stand', now + 1500 + Math.random() * 2500);
+        } else {
+          p.dir = egap > 0 ? 1 : -1;
+          p.x += p.dir * Math.max(110, p.run * 1.2) * dt;
+        }
+      } else if (p.state === 'run') {
         if (now >= p.go) {
           var target = p.chase === 'mouse' ? mouse.x - p.w / 2 : p.chase.x;
           target = Math.max(6, Math.min(max, target));
@@ -759,6 +849,7 @@
     } else {
       var next = Infinity;
       for (var i = 0; i < pets.length; i++) next = Math.min(next, pets[i].until);
+      if (next === Infinity) return;
       var delay = Math.max(16, next - now);
       if (timerId !== null) clearTimeout(timerId);
       timerId = setTimeout(function () {
@@ -791,13 +882,65 @@
   kick();
 
 
+  /* The kennel shudders every few seconds while anyone is inside. */
+  var wobT = null;
+  function nudgeLater() {
+    if (wobT !== null) clearTimeout(wobT);
+    wobT = setTimeout(function () {
+      wobT = null;
+      if (!pets.some(function (p) { return p.inside && !p.releaseAt; })) return;
+      if (!document.hidden) {
+        kennel.classList.remove('wobble');
+        void kennel.offsetWidth;
+        kennel.classList.add('wobble');
+      }
+      nudgeLater();
+    }, 2200 + Math.random() * 4300);
+  }
+  kennel.addEventListener('animationend', function () { kennel.classList.remove('wobble'); });
+  if (!startOut) nudgeLater();
+
+  function release() {
+    var now = performance.now();
+    var order = pets.filter(function (p) { return p.inside && !p.releaseAt; });
+    order.sort(function () { return Math.random() - 0.5; });
+    order.forEach(function (p, i) { p.releaseAt = now + 250 + i * 320; });
+    kennel.classList.remove('wobble');
+    void kennel.offsetWidth;
+    kennel.classList.add('wobble');
+    setTimeout(function () {
+      if (!pets.every(function (p) { return p.inside; })) kennel.classList.add('empty');
+    }, 250 + order.length * 320);
+    remember(true);
+  }
+
+  function recall() {
+    var now = performance.now();
+    pets.forEach(function (p) {
+      if (p.inside) { p.releaseAt = 0; return; }
+      p.chase = null;
+      p.goingHome = true;
+      p.target = door() - p.w / 2;
+      setState(p, 'exit', now + 60000);
+    });
+    remember(false);
+  }
+
   layer.addEventListener('click', function (e) {
+    if (e.target.closest && e.target.closest('.pet-kennel')) {
+      var r0 = kennel.getBoundingClientRect();
+      heartAt(r0.left + r0.width * 60 / 132, r0.top + 4);
+      if (pets.some(function (p) { return !p.inside && !p.goingHome; })) recall();
+      else release();
+      kick();
+      return;
+    }
     var el = e.target.closest ? e.target.closest('.pet') : null;
     if (!el) return;
     var r = el.getBoundingClientRect();
     heartAt(r.left + r.width / 2, r.top - 2);
     for (var i = 0; i < pets.length; i++) {
-      if (pets[i].el === el) {
+      if (pets[i].el === el && !pets[i].goingHome) {
         pets[i].state = 'stand';
         pets[i].el.dataset.state = 'stand';
         pets[i].until = performance.now() + 1600;
